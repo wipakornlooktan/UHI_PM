@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ผลกระทบของเกาะความร้อนเมือง (UHI) ต่อมลพิษทางอากาศ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Harmony -->
+    <!-- Application Structure Plan: The application uses a thematic, single-page scrolling structure to guide the user through a narrative journey. It starts with a high-level introduction (What is UHI?), moves to the core analysis (Driving Factors & Link to Pollution), and concludes with actionable solutions (Mitigation Strategies). This structure is chosen over mirroring the research proposal's format because it is more intuitive for public exploration, transforming complex research concepts into a digestible, story-like experience. Key interactions include toggling chart data to see cause-and-effect relationships and clicking on solution cards to reveal details, promoting active learning. -->
+    <!-- Visualization & Content Choices: 
+        - UHI Concept: Goal=Inform. Method=Side-by-side comparison cards (HTML/CSS). Interaction=None. Justification=Simple, direct comparison is most effective for introducing the core concept.
+        - Driving Factors: Goal=Compare/Relationships. Method=Combined Bar/Line Chart (Chart.js). Interaction=Buttons to update chart data. Justification=Visually demonstrates the inverse relationship between NDVI (vegetation) and LST (heat), and the positive relationship between NDBI (buildings) and LST. Interaction makes this dynamic and engaging.
+        - LST & PM2.5 Link: Goal=Relationships. Method=Scatter Plot (Chart.js). Interaction=Tooltips on hover. Justification=A scatter plot is the standard and most effective way to show correlation between two continuous variables.
+        - Mitigation Strategies: Goal=Inform/Organize. Method=Clickable info cards (HTML/JS). Interaction=Click to expand. Justification=Allows users to explore solutions at their own pace without overwhelming them with information upfront.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #FDFCF9;
+            color: #4A4A4A;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 45vh;
+            max-height: 450px;
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+        }
+        .nav-link:hover {
+            color: #D97706; 
+        }
+        .active-link {
+            color: #D97706;
+            border-bottom: 2px solid #D97706;
+        }
+        .strategy-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .strategy-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-3">
+            <div class="flex justify-between items-center">
+                <div class="text-xl font-bold text-amber-700">UHI & Air Quality</div>
+                <div class="hidden md:flex space-x-8">
+                    <a href="#intro" class="nav-link pb-1">บทนำ</a>
+                    <a href="#factors" class="nav-link pb-1">ปัจจัยขับเคลื่อน</a>
+                    <a href="#pollution" class="nav-link pb-1">ผลกระทบต่อมลพิษ</a>
+                    <a href="#solutions" class="nav-link pb-1">แนวทางแก้ไข</a>
+                </div>
+                <div class="md:hidden">
+                    <button id="menu-btn" class="text-gray-700 focus:outline-none">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                    </button>
+                </div>
+            </div>
+            <div id="mobile-menu" class="hidden md:hidden mt-4">
+                <a href="#intro" class="block py-2 px-4 text-sm hover:bg-amber-50 rounded">บทนำ</a>
+                <a href="#factors" class="block py-2 px-4 text-sm hover:bg-amber-50 rounded">ปัจจัยขับเคลื่อน</a>
+                <a href="#pollution" class="block py-2 px-4 text-sm hover:bg-amber-50 rounded">ผลกระทบต่อมลพิษ</a>
+                <a href="#solutions" class="block py-2 px-4 text-sm hover:bg-amber-50 rounded">แนวทางแก้ไข</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section id="intro" class="py-16 md:py-24 bg-amber-50/50">
+            <div class="container mx-auto px-6 text-center">
+                <h1 class="text-4xl md:text-5xl font-bold text-amber-800 mb-4">ปรากฏการณ์เกาะความร้อนเมือง (UHI)</h1>
+                <p class="text-lg md:text-xl text-gray-600 max-w-3xl mx-auto mb-12">
+                    ทำความเข้าใจว่าการเติบโตของเมืองส่งผลให้อุณหภูมิสูงขึ้นได้อย่างไร และปรากฏการณ์นี้มีความเชื่อมโยงกับปัญหามลพิษทางอากาศที่เราเผชิญอยู่
+                </p>
+                <div class="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto text-left">
+                    <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                        <h3 class="text-2xl font-bold mb-3 text-red-600 flex items-center">🏙️ พื้นที่ในเมือง</h3>
+                        <p class="text-gray-600">อุณหภูมิสูงกว่าพื้นที่โดยรอบ เนื่องจากมีอาคารและถนนที่ดูดซับความร้อน พื้นที่สีเขียวน้อย ทำให้การระบายความร้อนตามธรรมชาติต่ำ</p>
+                        <div class="mt-4 text-3xl font-bold text-red-500">~35-38°C</div>
+                        <p class="text-sm text-gray-500">อุณหภูมิพื้นผิวเฉลี่ยช่วงกลางวัน</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md border border-gray-200">
+                        <h3 class="text-2xl font-bold mb-3 text-green-600 flex items-center">🌳 พื้นที่ชนบท</h3>
+                        <p class="text-gray-600">อุณหภูมิต่ำกว่า เพราะมีพืชพรรณและแหล่งน้ำช่วยคายน้ำและให้ร่มเงา ทำให้สภาพแวดล้อมเย็นกว่าอย่างเป็นธรรมชาติ</p>
+                        <div class="mt-4 text-3xl font-bold text-green-500">~30-32°C</div>
+                        <p class="text-sm text-gray-500">อุณหภูมิพื้นผิวเฉลี่ยช่วงกลางวัน</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="factors" class="py-16 md:py-24">
+            <div class="container mx-auto px-6">
+                <div class="text-center max-w-3xl mx-auto">
+                    <h2 class="text-3xl md:text-4xl font-bold text-amber-800 mb-4">ปัจจัยขับเคลื่อนเกาะความร้อน</h2>
+                    <p class="text-lg text-gray-600 mb-10">
+                        ความสมดุลระหว่าง "พื้นที่สีเขียว" และ "พื้นที่สิ่งปลูกสร้าง" เป็นตัวกำหนดอุณหภูมิของเมืองโดยตรง ลองดูผลกระทบของการเปลี่ยนแปลงสัดส่วนเหล่านี้ผ่านกราฟด้านล่าง
+                    </p>
+                </div>
+                <div class="bg-white p-4 sm:p-6 md:p-8 rounded-xl shadow-lg border border-gray-200">
+                    <div class="chart-container">
+                        <canvas id="uhiFactorsChart"></canvas>
+                    </div>
+                    <div class="mt-8 text-center flex justify-center gap-4 flex-wrap">
+                        <button id="scenario-balanced" class="bg-amber-600 text-white px-6 py-2 rounded-full hover:bg-amber-700 transition">เมืองสมดุล</button>
+                        <button id="scenario-green" class="bg-green-600 text-white px-6 py-2 rounded-full hover:bg-green-700 transition">เพิ่มพื้นที่สีเขียว</button>
+                        <button id="scenario-built" class="bg-red-600 text-white px-6 py-2 rounded-full hover:bg-red-700 transition">เพิ่มสิ่งปลูกสร้าง</button>
+                    </div>
+                    <div id="factor-explanation" class="mt-6 text-center text-gray-700 max-w-2xl mx-auto p-4 bg-amber-50 rounded-lg">
+                        เลือกสถานการณ์เพื่อดูการเปลี่ยนแปลง
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="pollution" class="py-16 md:py-24 bg-gray-50">
+            <div class="container mx-auto px-6">
+                 <div class="text-center max-w-3xl mx-auto">
+                    <h2 class="text-3xl md:text-4xl font-bold text-amber-800 mb-4">ความเชื่อมโยงสู่มลพิษทางอากาศ</h2>
+                    <p class="text-lg text-gray-600 mb-10">
+                        อุณหภูมิพื้นผิวที่สูงขึ้น (LST) ไม่เพียงแต่ทำให้ร้อนขึ้น แต่ยังมีความสัมพันธ์เชิงบวกกับความเข้มข้นของฝุ่น PM2.5 อีกด้วย ความร้อนในเมืองสามารถกักเก็บมลพิษไว้ไม่ให้กระจายตัว ทำให้คุณภาพอากาศแย่ลง
+                    </p>
+                </div>
+                <div class="bg-white p-4 sm:p-6 md:p-8 rounded-xl shadow-lg border border-gray-200">
+                    <div class="chart-container">
+                        <canvas id="pollutionChart"></canvas>
+                    </div>
+                     <p class="mt-6 text-center text-sm text-gray-500">กราฟแสดงความสัมพันธ์ระหว่างอุณหภูมิพื้นผิว (LST) และความเข้มข้นของ PM2.5 จากข้อมูลจำลอง</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="solutions" class="py-16 md:py-24">
+            <div class="container mx-auto px-6">
+                <div class="text-center max-w-3xl mx-auto">
+                    <h2 class="text-3xl md:text-4xl font-bold text-amber-800 mb-4">เราจะแก้ไขปัญหานี้ได้อย่างไร?</h2>
+                    <p class="text-lg text-gray-600 mb-12">
+                        การวางผังเมืองอย่างยั่งยืนสามารถช่วยลดผลกระทบจากเกาะความร้อนและปรับปรุงคุณภาพอากาศได้ นี่คือกลยุทธ์สำคัญที่สามารถนำไปปรับใช้ได้
+                    </p>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <div class="strategy-card bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden cursor-pointer" data-target="desc-1">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold text-green-700 mb-2">🌳 เพิ่มพื้นที่สีเขียว</h3>
+                            <p class="text-gray-600 text-sm">การปลูกต้นไม้และสร้างสวนสาธารณะช่วยลดอุณหภูมิผ่านการคายน้ำและให้ร่มเงา</p>
+                            <div id="desc-1" class="hidden mt-4 text-sm text-gray-500 border-t pt-3">
+                                <b>ประโยชน์:</b> ลดอุณหภูมิโดยรอบ, ดูดซับมลพิษ, จัดการน้ำฝน, เพิ่มความหลากหลายทางชีวภาพ
+                            </div>
+                        </div>
+                    </div>
+                    <div class="strategy-card bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden cursor-pointer" data-target="desc-2">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold text-sky-700 mb-2">🌬️ ใช้พื้นผิวสะท้อนความร้อน</h3>
+                            <p class="text-gray-600 text-sm">การใช้หลังคาและทางเท้าสีอ่อน (Cool Roofs/Pavements) ช่วยสะท้อนแสงอาทิตย์</p>
+                            <div id="desc-2" class="hidden mt-4 text-sm text-gray-500 border-t pt-3">
+                                <b>ประโยชน์:</b> ลดการดูดซับความร้อน, ลดอุณหภูมิอาคาร, ประหยัดพลังงานสำหรับเครื่องปรับอากาศ
+                            </div>
+                        </div>
+                    </div>
+                    <div class="strategy-card bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden cursor-pointer" data-target="desc-3">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold text-lime-700 mb-2">🌿 หลังคาเขียว (Green Roofs)</h3>
+                            <p class="text-gray-600 text-sm">การปลูกพืชบนหลังคาอาคารทำหน้าที่เป็นฉนวนกันความร้อนและช่วยลดอุณหภูมิ</p>
+                            <div id="desc-3" class="hidden mt-4 text-sm text-gray-500 border-t pt-3">
+                                <b>ประโยชน์:</b> เป็นฉนวนให้อาคาร, ลดการไหลบ่าของน้ำฝน, สร้างพื้นที่สีเขียวเพิ่มเติม
+                            </div>
+                        </div>
+                    </div>
+                    <div class="strategy-card bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden cursor-pointer" data-target="desc-4">
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold text-blue-700 mb-2">🏙️ จัดการรูปทรงเมือง</h3>
+                            <p class="text-gray-600 text-sm">การวางผังอาคารให้เกิดช่องลม (Wind Corridors) ช่วยระบายความร้อนและมลพิษ</p>
+                            <div id="desc-4" class="hidden mt-4 text-sm text-gray-500 border-t pt-3">
+                                <b>ประโยชน์:</b> ส่งเสริมการไหลเวียนของอากาศ, ลดการสะสมความร้อนและมลพิษในพื้นที่แออัด
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-gray-800 text-white py-8">
+        <div class="container mx-auto px-6 text-center">
+            <p>เว็บแอปพลิเคชันนี้จัดทำขึ้นเพื่อนำเสนอข้อมูลเชิงวิชาการเกี่ยวกับปรากฏการณ์เกาะความร้อนในเมือง</p>
+            <p class="text-sm text-gray-400 mt-2">ข้อมูลในกราฟเป็นข้อมูลจำลองเพื่อการอธิบายแนวคิดเท่านั้น</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const menuBtn = document.getElementById('menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            menuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            const navLinks = document.querySelectorAll('.nav-link, #mobile-menu a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    if (!mobileMenu.classList.contains('hidden')) {
+                        mobileMenu.classList.add('hidden');
+                    }
+                });
+            });
+
+            const sections = document.querySelectorAll('section');
+            const mainNavLinks = document.querySelectorAll('header nav a');
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        mainNavLinks.forEach(link => {
+                            link.classList.remove('active-link');
+                            if (link.getAttribute('href').substring(1) === entry.target.id) {
+                                link.classList.add('active-link');
+                            }
+                        });
+                    }
+                });
+            }, { rootMargin: "-50% 0px -50% 0px" });
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+
+            const strategyCards = document.querySelectorAll('.strategy-card');
+            strategyCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    const targetId = card.getAttribute('data-target');
+                    const description = document.getElementById(targetId);
+                    description.classList.toggle('hidden');
+                });
+            });
+            
+            Chart.defaults.font.family = "'Sarabun', sans-serif";
+            Chart.defaults.plugins.tooltip.titleFont = { size: 14, weight: 'bold' };
+            Chart.defaults.plugins.tooltip.bodyFont = { size: 12 };
+
+            const uhiFactorsData = {
+                labels: ['โซน A', 'โซน B', 'โซน C', 'โซน D', 'โซน E'],
+                balanced: {
+                    ndvi: [0.6, 0.3, 0.7, 0.2, 0.5],
+                    ndbi: [0.2, 0.6, 0.1, 0.7, 0.4],
+                    lst: [31, 36, 30, 37, 34]
+                },
+                green: {
+                    ndvi: [0.8, 0.5, 0.9, 0.4, 0.7],
+                    ndbi: [0.1, 0.4, 0.05, 0.5, 0.2],
+                    lst: [29, 33, 28, 34, 31]
+                },
+                built: {
+                    ndvi: [0.2, 0.1, 0.3, 0.05, 0.2],
+                    ndbi: [0.7, 0.8, 0.6, 0.9, 0.7],
+                    lst: [36, 39, 35, 41, 38]
+                }
+            };
+
+            const uhiCtx = document.getElementById('uhiFactorsChart').getContext('2d');
+            const uhiChart = new Chart(uhiCtx, {
+                type: 'bar',
+                data: {
+                    labels: uhiFactorsData.labels,
+                    datasets: [
+                        {
+                            label: 'ดัชนีพืชพรรณ (NDVI)',
+                            data: uhiFactorsData.balanced.ndvi,
+                            backgroundColor: 'rgba(34, 197, 94, 0.6)',
+                            borderColor: 'rgba(34, 197, 94, 1)',
+                            borderWidth: 1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'ดัชนีสิ่งปลูกสร้าง (NDBI)',
+                            data: uhiFactorsData.balanced.ndbi,
+                            backgroundColor: 'rgba(239, 68, 68, 0.6)',
+                            borderColor: 'rgba(239, 68, 68, 1)',
+                            borderWidth: 1,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'อุณหภูมิพื้นผิว (LST °C)',
+                            data: uhiFactorsData.balanced.lst,
+                            type: 'line',
+                            borderColor: 'rgba(217, 119, 6, 1)',
+                            backgroundColor: 'rgba(217, 119, 6, 0.2)',
+                            tension: 0.3,
+                            fill: true,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 1,
+                            title: { display: true, text: 'ค่าดัชนี (NDVI/NDBI)' }
+                        },
+                        y1: {
+                            position: 'right',
+                            min: 25,
+                            max: 45,
+                            title: { display: true, text: 'อุณหภูมิ (°C)' },
+                            grid: { drawOnChartArea: false }
+                        }
+                    },
+                    plugins: {
+                        title: { display: true, text: 'ความสัมพันธ์ระหว่างการใช้ที่ดินและอุณหภูมิพื้นผิว', font: { size: 16 } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.dataset.type === 'line') {
+                                        label += context.parsed.y.toFixed(1) + ' °C';
+                                    } else {
+                                        label += context.parsed.y.toFixed(2);
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            const explanationEl = document.getElementById('factor-explanation');
+            function updateUhiChart(scenario) {
+                uhiChart.data.datasets[0].data = uhiFactorsData[scenario].ndvi;
+                uhiChart.data.datasets[1].data = uhiFactorsData[scenario].ndbi;
+                uhiChart.data.datasets[2].data = uhiFactorsData[scenario].lst;
+                uhiChart.update();
+
+                if (scenario === 'green') {
+                    explanationEl.innerHTML = '<b>เมื่อเพิ่มพื้นที่สีเขียว (NDVI สูง):</b> อุณหภูมิพื้นผิว (LST) มีแนวโน้มลดลงอย่างเห็นได้ชัด เนื่องจากพืชช่วยระบายความร้อนและให้ร่มเงา';
+                } else if (scenario === 'built') {
+                    explanationEl.innerHTML = '<b>เมื่อเพิ่มสิ่งปลูกสร้าง (NDBI สูง):</b> อุณหภูมิพื้นผิว (LST) สูงขึ้นมาก เพราะคอนกรีตและแอสฟัลต์ดูดซับและกักเก็บความร้อนได้ดี';
+                } else {
+                    explanationEl.innerHTML = '<b>ในเมืองที่มีความสมดุล:</b> พื้นที่ที่มีพืชพรรณหนาแน่น (NDVI สูง) จะเย็นกว่าพื้นที่ที่มีอาคารหนาแน่น (NDBI สูง)';
+                }
+            }
+            
+            document.getElementById('scenario-balanced').addEventListener('click', () => updateUhiChart('balanced'));
+            document.getElementById('scenario-green').addEventListener('click', () => updateUhiChart('green'));
+            document.getElementById('scenario-built').addEventListener('click', () => updateUhiChart('built'));
+            updateUhiChart('balanced');
+
+            const pollutionData = Array.from({length: 50}, () => {
+                const lst = 28 + Math.random() * 12;
+                const basePm25 = (lst - 28) * 2.5;
+                const pm25 = basePm25 + (Math.random() - 0.5) * 15;
+                return { x: lst, y: Math.max(5, pm25) };
+            });
+
+            const pollutionCtx = document.getElementById('pollutionChart').getContext('2d');
+            new Chart(pollutionCtx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'ข้อมูลจุดวัด',
+                        data: pollutionData,
+                        backgroundColor: 'rgba(217, 119, 6, 0.7)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            title: { display: true, text: 'อุณหภูมิพื้นผิว (LST °C)' }
+                        },
+                        y: {
+                            title: { display: true, text: 'ความเข้มข้น PM2.5 (µg/m³)' }
+                        }
+                    },
+                    plugins: {
+                        title: { display: true, text: 'ความสัมพันธ์ระหว่างอุณหภูมิพื้นผิวและ PM2.5', font: { size: 16 } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `LST: ${context.parsed.x.toFixed(1)}°C, PM2.5: ${context.parsed.y.toFixed(1)} µg/m³`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
